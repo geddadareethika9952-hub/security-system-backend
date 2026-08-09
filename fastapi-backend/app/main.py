@@ -1,13 +1,30 @@
 from fastapi import FastAPI
-from app.database import engine
+from app.database import engine, Base
+from app.models.user import User
+from app.routes.users import router as users_router
 
-app = FastAPI()
+
+app = FastAPI(
+    title="Security System API",
+    description="Backend API for the Security System",
+    version="1.0.0"
+)
+
+
+
+Base.metadata.create_all(bind=engine)
+
+
+
+app.include_router(users_router)
+
 
 @app.get("/")
 def home():
     return {
         "message": "Security System Backend Running"
     }
+
 
 @app.get("/database-test")
 def database_test():

@@ -1,22 +1,23 @@
 from fastapi import FastAPI
+
 from app.database import engine, Base
 from app.models.user import User
+from app.models.file import File
+
 from app.routes.users import router as users_router
+from app.routes.files import router as files_router
 
 
-app = FastAPI(
-    title="Security System API",
-    description="Backend API for the Security System",
-    version="1.0.0"
-)
+app = FastAPI()
 
 
-
+# Create database tables
 Base.metadata.create_all(bind=engine)
 
 
-
+# Connect routers
 app.include_router(users_router)
+app.include_router(files_router)
 
 
 @app.get("/")

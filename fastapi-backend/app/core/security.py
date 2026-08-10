@@ -1,12 +1,7 @@
 from datetime import datetime, timedelta, timezone
-import os
 
 from jose import JWTError, jwt
 from passlib.context import CryptContext
-from dotenv import load_dotenv
-
-
-load_dotenv()
 
 
 pwd_context = CryptContext(
@@ -15,13 +10,14 @@ pwd_context = CryptContext(
 )
 
 
-SECRET_KEY = os.getenv("SECRET_KEY")
+SECRET_KEY = "change-this-secret-key"
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 30
 
 
-if not SECRET_KEY:
-    raise RuntimeError("SECRET_KEY is not configured in .env")
+# Stores tokens that have been logged out.
+# These tokens will be rejected even if they have not expired yet.
+blacklisted_tokens = set()
 
 
 def hash_password(password: str) -> str:
@@ -57,6 +53,10 @@ def create_access_token(data: dict) -> str:
 
 
 def verify_token(token: str):
+    # Reject tokens that were logged out.
+    if token in blacklisted_tokens:
+        return None
+
     try:
         payload = jwt.decode(
             token,
@@ -64,12 +64,11 @@ def verify_token(token: str):
             algorithms=[ALGORITHM]
         )
 
-        username = payload.get("sub")
-
-        if username is None:
-            return None
-
         return payload
 
     except JWTError:
         return None
+
+
+def blacklist_token(token: str):
+    blacklisted_tokens.add(token)

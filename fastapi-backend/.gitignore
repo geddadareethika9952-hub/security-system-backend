@@ -1,0 +1,15 @@
+.env
+**/.env
+venv/
+**/venv/
+__pycache__/
+**/__pycache__/
+*.pyc
+storage/*
+!storage/.gitkeep
+*.zip
+*_backup.*
+test_unique.txt
+user_a_private.txt
+user_b_private.txt
+user_c_private.txt

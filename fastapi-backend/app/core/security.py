@@ -1,23 +1,41 @@
+import os
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
+from dotenv import load_dotenv
 from jose import JWTError, jwt
 from passlib.context import CryptContext
 
+
+# Load .env from app/.env
+BASE_DIR = Path(__file__).resolve().parent.parent.parent
+ENV_FILE = BASE_DIR / ".env"
+load_dotenv(ENV_FILE)
+
+
+# =========================
+# JWT CONFIGURATION
+# =========================
+
+SECRET_KEY = os.getenv("SECRET_KEY")
+
+if not SECRET_KEY:
+    raise ValueError(
+        f"SECRET_KEY is not set. Expected .env at: {ENV_FILE}"
+    )
+
+ALGORITHM = "HS256"
+ACCESS_TOKEN_EXPIRE_MINUTES = 30
+
+
+# =========================
+# PASSWORD HASHING
+# =========================
 
 pwd_context = CryptContext(
     schemes=["bcrypt"],
     deprecated="auto"
 )
-
-
-SECRET_KEY = "change-this-secret-key"
-ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = 30
-
-
-# Stores tokens that have been logged out.
-# These tokens will be rejected even if they have not expired yet.
-blacklisted_tokens = set()
 
 
 def hash_password(password: str) -> str:
@@ -34,16 +52,26 @@ def verify_password(
     )
 
 
-def create_access_token(data: dict) -> str:
+# =========================
+# CREATE JWT
+# =========================
+
+def create_access_token(
+    data: dict,
+    expires_delta: timedelta | None = None
+) -> str:
+
     to_encode = data.copy()
 
-    expire = datetime.now(timezone.utc) + timedelta(
-        minutes=ACCESS_TOKEN_EXPIRE_MINUTES
-    )
+    if expires_delta:
+        expire = datetime.now(timezone.utc) + expires_delta
+    else:
+        expire = (
+            datetime.now(timezone.utc)
+            + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+        )
 
-    to_encode.update({
-        "exp": expire
-    })
+    to_encode["exp"] = expire
 
     return jwt.encode(
         to_encode,
@@ -52,11 +80,11 @@ def create_access_token(data: dict) -> str:
     )
 
 
-def verify_token(token: str):
-    # Reject tokens that were logged out.
-    if token in blacklisted_tokens:
-        return None
+# =========================
+# VERIFY JWT
+# =========================
 
+def verify_access_token(token: str):
     try:
         payload = jwt.decode(
             token,
@@ -64,11 +92,27 @@ def verify_token(token: str):
             algorithms=[ALGORITHM]
         )
 
-        return payload
+        username = payload.get("sub")
+
+        if username is None:
+            return None
+
+        return username
 
     except JWTError:
         return None
 
 
+# =========================
+# TOKEN BLACKLIST
+# =========================
+
+blacklisted_tokens = set()
+
+
 def blacklist_token(token: str):
     blacklisted_tokens.add(token)
+
+
+def is_token_blacklisted(token: str) -> bool:
+    return token in blacklisted_tokens

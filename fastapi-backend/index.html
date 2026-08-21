@@ -1,192 +1,1013 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <title>Auth Test Client</title>
+
 <style>
-  /* Intentionally minimal — this file exists so you can test the API, not judge the UI */
-  body { font-family: monospace; max-width: 700px; margin: 30px auto; padding: 0 15px; }
-  fieldset { margin-bottom: 20px; }
-  label { display: block; margin-top: 8px; }
-  input, button, select { font-family: monospace; font-size: 14px; padding: 4px; margin-top: 2px; }
-  button { cursor: pointer; margin-right: 6px; margin-top: 8px; }
-  pre { background: #eee; padding: 10px; overflow-x: auto; white-space: pre-wrap; word-break: break-all; }
-  .row { margin-bottom: 6px; }
-  hr { margin: 25px 0; }
+  /* Intentionally minimal — this page is only for API testing */
+  body {
+    font-family: monospace;
+    max-width: 700px;
+    margin: 30px auto;
+    padding: 0 15px;
+  }
+
+  fieldset {
+    margin-bottom: 20px;
+  }
+
+  label {
+    display: block;
+    margin-top: 8px;
+  }
+
+  input,
+  button,
+  select {
+    font-family: monospace;
+    font-size: 14px;
+    padding: 4px;
+    margin-top: 2px;
+  }
+
+  button {
+    cursor: pointer;
+    margin-right: 6px;
+    margin-top: 8px;
+  }
+
+  pre {
+    background: #eee;
+    padding: 10px;
+    overflow-x: auto;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
 </style>
 </head>
+
 <body>
 
-<h1>Auth Test Client (Do not build a new GUI; use this page only)</h1>
+<h1>Auth Test Client</h1>
+
 <fieldset>
   <legend>Backend mode</legend>
-  <label><input type="radio" id="mockMode" name="backendMode" value="mock" checked> Mock (in-browser, mock-api.js + seed-data.json) — no backend needed, just to see how the GUI behaves</label>
-  <label><input type="radio" name="backendMode" value="custom"> Custom REST backend (Node/Express or Python) — hits the Base URL below</label>
-  <label><input type="radio" name="backendMode" value="appwrite"> Appwrite (appwrite-adapter.js talks to Appwrite directly via its Web SDK)</label>
+
+  <label>
+    <input
+      type="radio"
+      name="backendMode"
+      value="custom"
+      checked
+      onchange="backendChanged()"
+    >
+    Custom FastAPI + PostgreSQL
+  </label>
+
+  <label>
+    <input
+      type="radio"
+      name="backendMode"
+      value="appwrite"
+      onchange="backendChanged()"
+    >
+    Appwrite Backend
+  </label>
+
+  <label>
+    Base URL
+    <input
+      id="baseUrl"
+      value="http://127.0.0.1:8000"
+      size="35"
+      readonly
+    >
+  </label>
 </fieldset>
 
-<fieldset>
-  <legend>Custom backend settings (only used in "Custom REST backend" mode)</legend>
-  <label>Base URL <input id="baseUrl" value="http://localhost:3000" size="30"></label>
-  <label><input type="checkbox" id="useCookies"> Backend uses cookie sessions (send credentials)</label>
-</fieldset>
-
-<fieldset>
-  <legend>Appwrite settings (only used in "Appwrite" mode)</legend>
-  <label>Endpoint <input id="awEndpoint" value="https://cloud.appwrite.io/v1" size="40"></label>
-  <label>Project ID <input id="awProjectId" value="YOUR_PROJECT_ID" size="30"></label>
-  <label>Database ID <input id="awDatabaseId" value="YOUR_DATABASE_ID" size="30"></label>
-  <label>Files collection ID <input id="awFilesCollectionId" value="files" size="30"></label>
-  <label>Storage bucket ID <input id="awBucketId" value="user-files" size="30"></label>
-  <p>These map to resources you create yourself in the Appwrite console — see README for the exact setup (attributes, permissions, indexes).</p>
-</fieldset>
-
-<hr>
-
-<fieldset>
-  <legend>Quick-fill seeded test users</legend>
-  <p>These are just convenience buttons that fill the login form below — they are NOT real credentials, edit them to match whatever you seed.</p>
-  <button onclick="fillUser('alice@example.com','Password123!')">User A: alice@example.com</button>
-  <button onclick="fillUser('bob@example.com','Password123!')">User B: bob@example.com</button>
-  <button onclick="fillUser('carol@example.com','Password123!')">User C: carol@example.com</button>
-</fieldset>
 
 <fieldset>
   <legend>Register</legend>
-  <label>Email <input id="regEmail" value="alice@example.com"></label>
-  <label>Password <input id="regPassword" type="text" value="Password123!"></label>
-  <button onclick="doRegister()">Register</button>
+
+  <label id="nameLabel">
+    Username
+    <input
+      id="regUsername"
+      value="User_D"
+    >
+  </label>
+
+  <label>
+    Email
+    <input
+      id="regEmail"
+      value="user_4@example.com"
+    >
+  </label>
+
+  <label>
+    Password
+    <input
+      id="regPassword"
+      type="password"
+      value="Password123!"
+    >
+  </label>
+
+  <button onclick="doRegister()">
+    Register
+  </button>
 </fieldset>
+
 
 <fieldset>
   <legend>Login</legend>
-  <label>Email <input id="loginEmail" value="alice@example.com"></label>
-  <label>Password <input id="loginPassword" type="text" value="Password123!"></label>
-  <button onclick="doLogin()">Login</button>
-  <button onclick="doLogout()">Logout</button>
+
+  <label id="loginLabel">
+    Username
+    <input
+      id="loginUsername"
+      value="User_D"
+    >
+  </label>
+
+  <label>
+    Password
+    <input
+      id="loginPassword"
+      type="password"
+      value="Password123!"
+    >
+  </label>
+
+  <button onclick="doLogin()">
+    Login
+  </button>
+
+  <button onclick="doLogout()">
+    Logout
+  </button>
 </fieldset>
 
+
 <fieldset>
-  <legend>Session token (only needed if backend is JWT/bearer, not cookies)</legend>
-  <label>Token <input id="token" size="60"></label>
+  <legend>Session token</legend>
+
+  <label>
+    Token
+    <input
+      id="token"
+      size="60"
+    >
+  </label>
 </fieldset>
+
 
 <fieldset>
   <legend>Protected actions</legend>
-  <button onclick="getMe()">GET /me</button>
-  <button onclick="getFiles()">GET /files</button>
-  <label>File ID <input id="fileId" value="1" size="10"></label>
-  <button onclick="getFileById()">GET /files/:id</button>
-  <button onclick="downloadFileById()">Download /files/:id</button>
+
+  <button onclick="getMe()">
+    GET /users/me
+  </button>
+
+  <button onclick="getFiles()">
+    GET /files
+  </button>
+
+  <br>
+
+  <label>
+    File
+    <input
+      id="fileInput"
+      type="file"
+    >
+  </label>
+
+  <button onclick="uploadFile()">
+    POST /files/upload
+  </button>
+
+  <br>
+
+  <label>
+    File ID
+    <input
+      id="fileId"
+      value=""
+      size="30"
+    >
+  </label>
+
+  <button
+    id="getFileButton"
+    onclick="getFileById()"
+  >
+    GET /files/:id
+  </button>
+
+  <button onclick="downloadFileById()">
+    Download
+  </button>
+
+  <button onclick="deleteFileById()">
+    Delete
+  </button>
 </fieldset>
 
+
 <h3>Response</h3>
+
 <pre id="output">(responses will show up here)</pre>
 
-<script src="mock-api.js"></script>
-<!-- Appwrite Web SDK & adapter (Uncomment or include these when implementing the Appwrite backend mode) -->
-<!--
-<script src="https://cdn.jsdelivr.net/npm/appwrite@14.0.0"></script>
-<script src="appwrite-adapter.js"></script>
--->
+
 <script>
-function base() { return document.getElementById('baseUrl').value.replace(/\/$/, ''); }
-function useCookies() { return document.getElementById('useCookies').checked; }
-function tokenVal() { return document.getElementById('token').value.trim(); }
-function log(label, data) {
-  document.getElementById('output').textContent = label + '\n\n' + (typeof data === 'string' ? data : JSON.stringify(data, null, 2));
+
+function backendMode() {
+  return document.querySelector(
+    'input[name="backendMode"]:checked'
+  ).value;
 }
 
-function fillUser(email, password) {
-  document.getElementById('loginEmail').value = email;
-  document.getElementById('loginPassword').value = password;
-  document.getElementById('regEmail').value = email;
-  document.getElementById('regPassword').value = password;
+
+function isAppwrite() {
+  return backendMode() === "appwrite";
 }
+
+
+function backendChanged() {
+  const baseUrl = isAppwrite()
+    ? "http://127.0.0.1:8001"
+    : "http://127.0.0.1:8000";
+
+  document.getElementById("baseUrl").value = baseUrl;
+
+  document.getElementById("token").value = "";
+  document.getElementById("fileId").value = "";
+
+  if (isAppwrite()) {
+
+    document.getElementById("nameLabel").childNodes[0].nodeValue =
+      "Name ";
+
+    document.getElementById("loginLabel").childNodes[0].nodeValue =
+      "Email ";
+
+    document.getElementById("regUsername").value =
+      "Appwrite Test User";
+
+    document.getElementById("regEmail").value =
+      "appwrite.user@example.com";
+
+    document.getElementById("loginUsername").value =
+      "appwrite.user@example.com";
+
+    document.getElementById("getFileButton").textContent =
+      "GET /files/:id (downloads)";
+
+  } else {
+
+    document.getElementById("nameLabel").childNodes[0].nodeValue =
+      "Username ";
+
+    document.getElementById("loginLabel").childNodes[0].nodeValue =
+      "Username ";
+
+    document.getElementById("regUsername").value =
+      "User_D";
+
+    document.getElementById("regEmail").value =
+      "user_4@example.com";
+
+    document.getElementById("loginUsername").value =
+      "User_D";
+
+    document.getElementById("getFileButton").textContent =
+      "GET /files/:id";
+  }
+
+  log(
+    "Backend changed",
+    {
+      backend: backendMode(),
+      baseUrl: baseUrl
+    }
+  );
+}
+
+
+function base() {
+  return document
+    .getElementById("baseUrl")
+    .value
+    .replace(/\/$/, "");
+}
+
+
+function tokenVal() {
+  return document
+    .getElementById("token")
+    .value
+    .trim();
+}
+
+
+function log(label, data) {
+  document.getElementById("output").textContent =
+    label +
+    "\n\n" +
+    (
+      typeof data === "string"
+        ? data
+        : JSON.stringify(data, null, 2)
+    );
+}
+
 
 async function request(path, options = {}) {
+
   options.headers = options.headers || {};
-  if (!useCookies() && tokenVal()) {
-    options.headers['Authorization'] = 'Bearer ' + tokenVal();
+
+  const token = tokenVal();
+
+  if (token) {
+    options.headers["Authorization"] =
+      "Bearer " + token;
   }
-  if (useCookies()) {
-    options.credentials = 'include';
-  }
-  const res = await fetch(base() + path, options);
+
+  const response =
+    await fetch(
+      base() + path,
+      options
+    );
+
   let body;
-  try { body = await res.json(); } catch (e) { body = await res.text(); }
-  return { status: res.status, body };
+
+  try {
+    body = await response.json();
+  } catch {
+    body = await response.text();
+  }
+
+  return {
+    status: response.status,
+    body: body
+  };
 }
+
+
+/* =========================
+   REGISTER
+========================= */
 
 async function doRegister() {
-  const email = document.getElementById('regEmail').value;
-  const password = document.getElementById('regPassword').value;
-  const result = await request('/register', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password })
-  });
-  log('POST /register', result);
+
+  const usernameOrName =
+    document.getElementById(
+      "regUsername"
+    ).value;
+
+  const email =
+    document.getElementById(
+      "regEmail"
+    ).value;
+
+  const password =
+    document.getElementById(
+      "regPassword"
+    ).value;
+
+
+  let requestBody;
+
+
+  if (isAppwrite()) {
+
+    requestBody = {
+      email: email,
+      password: password,
+      name: usernameOrName
+    };
+
+  } else {
+
+    requestBody = {
+      username: usernameOrName,
+      email: email,
+      password: password
+    };
+  }
+
+
+  const result =
+    await request(
+      "/users/register",
+      {
+        method: "POST",
+
+        headers: {
+          "Content-Type":
+            "application/json"
+        },
+
+        body:
+          JSON.stringify(
+            requestBody
+          )
+      }
+    );
+
+
+  log(
+    "POST /users/register",
+    result
+  );
 }
+
+
+/* =========================
+   LOGIN
+========================= */
 
 async function doLogin() {
-  const email = document.getElementById('loginEmail').value;
-  const password = document.getElementById('loginPassword').value;
-  const result = await request('/login', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password })
-  });
-  // If the backend returns a JWT in the body, auto-fill the token field
-  if (result.body && result.body.token) {
-    document.getElementById('token').value = result.body.token;
+
+  const loginIdentifier =
+    document.getElementById(
+      "loginUsername"
+    ).value;
+
+  const password =
+    document.getElementById(
+      "loginPassword"
+    ).value;
+
+
+  const formData =
+    new URLSearchParams();
+
+
+  /*
+    Both backends use OAuth2PasswordRequestForm.
+
+    FastAPI backend:
+      username = username
+
+    Appwrite backend:
+      username = email
+  */
+
+  formData.append(
+    "username",
+    loginIdentifier
+  );
+
+  formData.append(
+    "password",
+    password
+  );
+
+
+  const result =
+    await request(
+      "/users/login",
+      {
+        method: "POST",
+
+        headers: {
+          "Content-Type":
+            "application/x-www-form-urlencoded"
+        },
+
+        body: formData
+      }
+    );
+
+
+  if (
+    result.body &&
+    result.body.access_token
+  ) {
+
+    document.getElementById(
+      "token"
+    ).value =
+      result.body.access_token;
   }
-  log('POST /login', result);
+
+
+  log(
+    "POST /users/login",
+    result
+  );
 }
+
+
+/* =========================
+   LOGOUT
+========================= */
 
 async function doLogout() {
-  const result = await request('/logout', { method: 'POST' });
-  document.getElementById('token').value = '';
-  log('POST /logout', result);
+
+  const result =
+    await request(
+      "/users/logout",
+      {
+        method: "POST"
+      }
+    );
+
+
+  if (
+    result.status === 200
+  ) {
+    document.getElementById(
+      "token"
+    ).value = "";
+  }
+
+
+  log(
+    "POST /users/logout",
+    result
+  );
 }
+
+
+/* =========================
+   GET ME
+========================= */
 
 async function getMe() {
-  const result = await request('/me', { method: 'GET' });
-  log('GET /me', result);
+
+  const result =
+    await request(
+      "/users/me",
+      {
+        method: "GET"
+      }
+    );
+
+
+  log(
+    "GET /users/me",
+    result
+  );
 }
+
+
+/* =========================
+   GET FILES
+========================= */
 
 async function getFiles() {
-  const result = await request('/files', { method: 'GET' });
-  log('GET /files', result);
+
+  const result =
+    await request(
+      "/files/",
+      {
+        method: "GET"
+      }
+    );
+
+
+  log(
+    "GET /files/",
+    result
+  );
 }
 
-async function getFileById() {
-  const id = document.getElementById('fileId').value;
-  const result = await request('/files/' + id, { method: 'GET' });
-  log('GET /files/' + id, result);
-}
 
-async function downloadFileById() {
-  const id = document.getElementById('fileId').value;
-  const headers = {};
-  if (!useCookies() && tokenVal()) headers['Authorization'] = 'Bearer ' + tokenVal();
-  const res = await fetch(base() + '/files/' + id + '/download', {
-    headers,
-    credentials: useCookies() ? 'include' : 'same-origin'
-  });
-  if (!res.ok) {
-    log('GET /files/' + id + '/download', { status: res.status, body: await res.text() });
+/* =========================
+   UPLOAD FILE
+========================= */
+
+async function uploadFile() {
+
+  const fileInput =
+    document.getElementById(
+      "fileInput"
+    );
+
+
+  if (
+    !fileInput.files ||
+    fileInput.files.length === 0
+  ) {
+
+    log(
+      "Upload",
+      "Please select a file first."
+    );
+
     return;
   }
-  const blob = await res.blob();
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = 'file-' + id;
-  a.click();
-  log('GET /files/' + id + '/download', { status: res.status, note: 'File download triggered.' });
+
+
+  const formData =
+    new FormData();
+
+
+  /*
+    FastAPI/PostgreSQL expects:
+      uploaded_file
+
+    Appwrite backend expects:
+      file
+  */
+
+  if (isAppwrite()) {
+
+    formData.append(
+      "file",
+      fileInput.files[0]
+    );
+
+  } else {
+
+    formData.append(
+      "uploaded_file",
+      fileInput.files[0]
+    );
+  }
+
+
+  const headers = {};
+
+  const token = tokenVal();
+
+  if (token) {
+
+    headers["Authorization"] =
+      "Bearer " + token;
+  }
+
+
+  const response =
+    await fetch(
+      base() + "/files/upload",
+      {
+        method: "POST",
+        headers: headers,
+        body: formData
+      }
+    );
+
+
+  let body;
+
+  try {
+    body =
+      await response.json();
+  } catch {
+    body =
+      await response.text();
+  }
+
+
+  log(
+    "POST /files/upload",
+    {
+      status: response.status,
+      body: body
+    }
+  );
+
+
+  if (response.ok && body) {
+
+    /*
+      FastAPI returns:
+        id
+
+      Appwrite returns:
+        file_id
+    */
+
+    const returnedId =
+      body.id || body.file_id;
+
+
+    if (returnedId) {
+
+      document.getElementById(
+        "fileId"
+      ).value =
+        returnedId;
+    }
+  }
 }
+
+
+/* =========================
+   GET FILE
+========================= */
+
+async function getFileById() {
+
+  const id =
+    document.getElementById(
+      "fileId"
+    ).value.trim();
+
+
+  if (!id) {
+
+    log(
+      "GET /files/:id",
+      "Please enter a file ID."
+    );
+
+    return;
+  }
+
+
+  /*
+    Appwrite GET /files/{id}
+    directly downloads the file.
+
+    FastAPI/PostgreSQL GET /files/{id}
+    returns file metadata.
+  */
+
+  if (isAppwrite()) {
+
+    await downloadAppwriteFile(id);
+
+    return;
+  }
+
+
+  const result =
+    await request(
+      "/files/" + id,
+      {
+        method: "GET"
+      }
+    );
+
+
+  log(
+    "GET /files/" + id,
+    result
+  );
+}
+
+
+/* =========================
+   DOWNLOAD
+========================= */
+
+async function downloadFileById() {
+
+  const id =
+    document.getElementById(
+      "fileId"
+    ).value.trim();
+
+
+  if (!id) {
+
+    log(
+      "Download",
+      "Please enter a file ID."
+    );
+
+    return;
+  }
+
+
+  if (isAppwrite()) {
+
+    await downloadAppwriteFile(id);
+
+  } else {
+
+    await downloadFastAPIFile(id);
+  }
+}
+
+
+/* =========================
+   FASTAPI DOWNLOAD
+========================= */
+
+async function downloadFastAPIFile(id) {
+
+  const headers = {};
+
+  const token = tokenVal();
+
+  if (token) {
+
+    headers["Authorization"] =
+      "Bearer " + token;
+  }
+
+
+  const response =
+    await fetch(
+      base() +
+      "/files/" +
+      id +
+      "/download",
+      {
+        method: "GET",
+        headers: headers
+      }
+    );
+
+
+  await processDownloadResponse(
+    response,
+    "GET /files/" +
+    id +
+    "/download",
+    id
+  );
+}
+
+
+/* =========================
+   APPWRITE DOWNLOAD
+========================= */
+
+async function downloadAppwriteFile(id) {
+
+  const headers = {};
+
+  const token = tokenVal();
+
+  if (token) {
+
+    headers["Authorization"] =
+      "Bearer " + token;
+  }
+
+
+  const response =
+    await fetch(
+      base() +
+      "/files/" +
+      id,
+      {
+        method: "GET",
+        headers: headers
+      }
+    );
+
+
+  await processDownloadResponse(
+    response,
+    "GET /files/" + id,
+    id
+  );
+}
+
+
+/* =========================
+   PROCESS DOWNLOAD
+========================= */
+
+async function processDownloadResponse(
+  response,
+  label,
+  id
+) {
+
+  if (!response.ok) {
+
+    let body;
+
+    try {
+      body =
+        await response.json();
+    } catch {
+      body =
+        await response.text();
+    }
+
+
+    log(
+      label,
+      {
+        status:
+          response.status,
+
+        body:
+          body
+      }
+    );
+
+    return;
+  }
+
+
+  const blob =
+    await response.blob();
+
+
+  const url =
+    URL.createObjectURL(
+      blob
+    );
+
+
+  const link =
+    document.createElement(
+      "a"
+    );
+
+
+  link.href =
+    url;
+
+
+  link.download =
+    "file-" + id;
+
+
+  document.body.appendChild(
+    link
+  );
+
+
+  link.click();
+
+  link.remove();
+
+
+  URL.revokeObjectURL(
+    url
+  );
+
+
+  log(
+    label,
+    {
+      status:
+        response.status,
+
+      message:
+        "File download triggered successfully."
+    }
+  );
+}
+
+
+/* =========================
+   DELETE
+========================= */
+
+async function deleteFileById() {
+
+  const id =
+    document.getElementById(
+      "fileId"
+    ).value.trim();
+
+
+  if (!id) {
+
+    log(
+      "DELETE /files/:id",
+      "Please enter a file ID."
+    );
+
+    return;
+  }
+
+
+  const result =
+    await request(
+      "/files/" + id,
+      {
+        method:
+          "DELETE"
+      }
+    );
+
+
+  log(
+    "DELETE /files/" + id,
+    result
+  );
+
+
+  if (
+    result.status === 200
+  ) {
+
+    document.getElementById(
+      "fileId"
+    ).value = "";
+  }
+}
+
+
+/* Initialize correct mode */
+backendChanged();
+
 </script>
 
 </body>
